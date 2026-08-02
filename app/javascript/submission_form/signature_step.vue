@@ -350,6 +350,7 @@ import { IconReload, IconCamera, IconSignature, IconTextSize, IconArrowsDiagonal
 import { cropCanvasAndExportToPNG } from './crop_canvas'
 import { isValidSignatureCanvas, isCanvasBlocked } from './validate_signature'
 import SignaturePad from 'signature_pad'
+import { syncSignaturePadMode } from './signature_pad_mode.mjs'
 import AppearsOn from './appears_on'
 import FileDropzone from './dropzone'
 import MarkdownContent from './markdown_content'
@@ -515,6 +516,11 @@ export default {
 
     if (this.$refs.canvas) {
       this.pad = new SignaturePad(this.$refs.canvas)
+
+      // SignaturePad otherwise remains active in Type mode. A natural click on
+      // the typed preview records an invisible one-point stroke, which is then
+      // rejected as "too small or simple" instead of submitting the typed text.
+      syncSignaturePadMode(this.pad, this.isTextSignature)
 
       if (this.field.preferences?.color) {
         this.pad.penColor = this.field.preferences.color
@@ -722,6 +728,8 @@ export default {
       this.remove()
       this.clear()
       this.isTextSignature = !this.isTextSignature
+
+      syncSignaturePadMode(this.pad, this.isTextSignature)
 
       this.$nextTick(() => {
         if (this.isTextSignature) {
