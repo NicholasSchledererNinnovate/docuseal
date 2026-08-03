@@ -52,7 +52,11 @@ ENV OPENSSL_CONF=/etc/openssl_legacy.cnf
 
 WORKDIR /app
 
-RUN apk add --no-cache libpq vips redis onnxruntime leptonica && \
+# vips-poppler is not optional: Alpine ships libvips' PDF loader as a separate
+# subpackage, and without it vips has no pdfload/pdfload_buffer at all. Document
+# pages then never rasterise, so signers see fields floating over blank pages
+# with nothing in the logs to explain it.
+RUN apk add --no-cache libpq vips vips-poppler redis onnxruntime leptonica && \
     rm -f /usr/bin/onnx_test_runner /usr/bin/onnxruntime_test
 
 RUN addgroup -g 2000 docuseal && adduser -u 2000 -G docuseal -s /bin/sh -D -h /home/docuseal docuseal
