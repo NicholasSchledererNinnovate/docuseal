@@ -18,6 +18,9 @@ function padFixture () {
     strokes: [],
     off () { this.active = false },
     on () { this.active = true },
+    // Real SignaturePad exposes clear(); the fixture has to as well, or the
+    // typed-mode path throws before it can be asserted on.
+    clear () { this.strokes = [] },
     pointerDown (point) {
       if (this.active) this.strokes.push([point])
     }
@@ -29,6 +32,22 @@ test('typed mode ignores clicks on the rendered signature preview', () => {
 
   syncSignaturePadMode(pad, true)
   pad.pointerDown({ x: 10, y: 10 })
+
+  assert.equal(pad.active, false)
+  assert.deepEqual(pad.strokes, [])
+})
+
+test('entering typed mode discards strokes already recorded on the canvas', () => {
+  // The actual defect behind #446: pad.off() stops new strokes but leaves earlier
+  // ones in pad.toData(), and the "too small or simple" validator reads that
+  // regardless of the current mode. A signer who so much as clicked the canvas
+  // before switching to Type was rejected. Clearing on the way in is the fix.
+  const pad = padFixture()
+
+  pad.pointerDown({ x: 10, y: 10 })
+  assert.deepEqual(pad.strokes, [[{ x: 10, y: 10 }]])
+
+  syncSignaturePadMode(pad, true)
 
   assert.equal(pad.active, false)
   assert.deepEqual(pad.strokes, [])
